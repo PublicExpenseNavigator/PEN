@@ -11,13 +11,14 @@ It is a transparency tool. Findings are indicators only and require independent 
 
 ## Features
 
-- Processes councils in sequence and remembers progress
-- Pulls data from Contracts Finder and Find a Tender
-- Attempts to locate spending-over-£500 data
-- Checks companies on Companies House (including officers and persons with significant control)
-- Applies basic high-value and single-source rules
-- Stores findings with confidence ratings and sources
-- Simple progress display
+-Processes councils in sequence and remembers progress
+-Pulls data from Contracts Finder, Find a Tender, and foreign aid / international grant notices
+-Attempts to locate spending-over-£500 data
+-Checks companies on Companies House (officers and persons with significant control)
+-Detective-mode rules: shared directors, new companies, repeated suppliers, high-value and single-source awards
+-Tracks a running “Money at risk” total from flagged findings
+-Stores findings with confidence ratings, sources, and short reasons
+-Clear progress display with current status and reason
 
 ## Requirements
 
