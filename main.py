@@ -1,5 +1,5 @@
 from database import init_db, get_next_councils, mark_council_processed
-from agent import analyse_council
+from agent import analyse_council, MONEY_AT_RISK
 import sqlite3
 from pathlib import Path
 import time
@@ -62,6 +62,7 @@ def main():
         time.sleep(1)
 
     print("\nFinished.")
+    print(f"Total money at risk tracked this run: £{MONEY_AT_RISK:,.0f}")
 
 if __name__ == "__main__":
     main()

@@ -4,7 +4,6 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 import csv
 from io import StringIO
-import re
 
 load_dotenv()
 CH_API_KEY = os.getenv("COMPANIES_HOUSE_API_KEY")
@@ -33,6 +32,37 @@ def search_find_a_tender(keyword: str, days_back: int = 30, limit: int = 15):
         return {"releases": filtered[:limit]}
     except Exception as e:
         return {"error": str(e)}
+
+def search_foreign_aid_grants(council_name: str, days_back: int = 90, limit: int = 20):
+    since = (datetime.utcnow() - timedelta(days=days_back)).strftime("%Y-%m-%d")
+    keywords = [
+        "foreign aid", "international development", "overseas", "humanitarian",
+        "global", "developing countries", "aid", "FCDO", "DFID"
+    ]
+    results = []
+    for keyword in keywords:
+        url = "https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search"
+        params = {
+            "publishedFrom": since,
+            "limit": 5,
+            "keyword": f"{council_name} {keyword}"
+        }
+        try:
+            r = requests.get(url, params=params, timeout=30)
+            if r.status_code == 200:
+                data = r.json()
+                if data.get("releases"):
+                    results.extend(data["releases"])
+        except:
+            pass
+    seen = set()
+    unique = []
+    for item in results:
+        oid = item.get("ocid") or str(item)[:100]
+        if oid not in seen:
+            seen.add(oid)
+            unique.append(item)
+    return {"releases": unique[:limit]}
 
 def companies_house_search(company_name: str, items_per_page: int = 5):
     if not CH_API_KEY:
@@ -69,7 +99,6 @@ def get_company_psc(company_number: str):
         return {"error": str(e)}
 
 def find_spending_csv_link(council_name: str):
-    """Search data.gov.uk for a recent spending CSV for this council."""
     try:
         search_url = "https://www.data.gov.uk/api/3/action/package_search"
         query = f"{council_name} expenditure over 500 OR spending over 500"
@@ -77,13 +106,12 @@ def find_spending_csv_link(council_name: str):
         r = requests.get(search_url, params=params, timeout=20)
         r.raise_for_status()
         results = r.json().get("result", {}).get("results", [])
-
         for package in results:
             for resource in package.get("resources", []):
                 url = resource.get("url", "")
                 fmt = resource.get("format", "").upper()
                 if fmt in ("CSV", "CSV ") and url.lower().endswith(".csv"):
-                    if any(word in url.lower() or word in package.get("title", "").lower() 
+                    if any(word in url.lower() or word in package.get("title", "").lower()
                            for word in ["spend", "expenditure", "payment", "500"]):
                         return url
         return None
@@ -91,9 +119,7 @@ def find_spending_csv_link(council_name: str):
         return None
 
 def get_council_spending(council_name: str, max_rows: int = 30):
-    """Try to automatically find and download recent spending data."""
     csv_url = find_spending_csv_link(council_name)
-
     if not csv_url:
         return {
             "status": "no_source_found",
@@ -101,7 +127,6 @@ def get_council_spending(council_name: str, max_rows: int = 30):
             "payments": [],
             "note": "No direct CSV link found on data.gov.uk"
         }
-
     try:
         r = requests.get(csv_url, timeout=30)
         r.raise_for_status()
@@ -112,7 +137,6 @@ def get_council_spending(council_name: str, max_rows: int = 30):
             if i >= max_rows:
                 break
             payments.append(dict(row))
-
         return {
             "status": "success",
             "council": council_name,
