@@ -46,14 +46,16 @@ def status(msg: str, percent: int):
 def add_to_money_at_risk(amount_text: str):
     global MONEY_AT_RISK
     if not amount_text or "unknown" in amount_text.lower():
-        return
+        return 0
     numbers = re.findall(r'([0-9,]+)', amount_text)
     for n in numbers:
         try:
-            MONEY_AT_RISK += int(n.replace(",", ""))
-            break
+            amount = int(n.replace(",", ""))
+            MONEY_AT_RISK += amount
+            return amount
         except:
             pass
+    return 0
 
 def set_reason(new_reason: str):
     global CURRENT_REASON
@@ -150,7 +152,6 @@ def analyse_council(council_id: int, council_name: str):
     else:
         status("Companies House: none found", 60)
 
-    # Set the main reason from detective rules
     reason = (detect_shared_directors() or
               detect_new_companies(ch_info) or
               detect_repeated_suppliers() or
@@ -174,7 +175,7 @@ Detective flags: {reason}
         {"role": "user", "content": f"Apply detective mode. Flag clear risks only.\n{summary}"}
     ])
 
-    status("Extracting findings", 92)
+    status("Extracting and saving findings", 92)
     text = response.content
 
     saved = 0
@@ -196,11 +197,16 @@ Detective flags: {reason}
             if len(person) < 3 or "no significant" in person.lower():
                 continue
 
-            add_to_money_at_risk(amount)
+            added = add_to_money_at_risk(amount)
             set_reason(issue[:70])
+
+            # Save immediately so the report updates straight away
             add_finding(council_id, person, issue, amount, confidence, explanation, source)
             saved += 1
-        except:
+
+            print(f"    → Flag saved: {person[:40]} | £{added:,} | {issue[:50]}")
+
+        except Exception:
             continue
 
     status(f"Finished ({saved} findings)", 100)
